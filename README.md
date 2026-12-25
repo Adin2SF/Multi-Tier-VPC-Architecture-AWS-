@@ -4,45 +4,13 @@
 
 ## Project Overview
 
+Designed a multi-tier AWS network architecture using Amazon VPC, with public and private subnets distributed across two Availability Zones. Hosted Java application instances in private subnets and configured an internet-facing Application Load Balancer (ALB) to distribute incoming traffic across multiple instances.
+
 ## Architecture Diagram
 
 ![Multi-Tier AWS VPC Architecture](architecture.png)
 
-Designed a multi-tier AWS network architecture using Amazon VPC, with public and private subnets distributed across two Availability Zones. Hosted Java application instances in private subnets and configured an internet-facing Application Load Balancer (ALB) to distribute incoming traffic across multiple instances.
-
 Infrastructure provisioning and configuration are managed using Terraform, following Infrastructure as Code (IaC) principles.
-
-## Architecture
-
-```mermaid
-flowchart TB
-    U[Internet Users] --> ALB[Application Load Balancer]
-
-    subgraph VPC[AWS Virtual Private Cloud]
-        subgraph AZ1[Availability Zone 1]
-            P1[Public Subnet]
-            S1[Private Subnet]
-            EC1[EC2 Instance - Java App]
-            S1 --> EC1
-        end
-
-        subgraph AZ2[Availability Zone 2]
-            P2[Public Subnet]
-            S2[Private Subnet]
-            EC2[EC2 Instance - Java App]
-            S2 --> EC2
-        end
-
-        ALB --> EC1
-        ALB --> EC2
-        NAT[NAT Gateway]
-        S1 --> NAT
-        S2 --> NAT
-    end
-
-    IGW[Internet Gateway] --> ALB
-    NAT --> IGW
-```
 
 ## Key Components
 
