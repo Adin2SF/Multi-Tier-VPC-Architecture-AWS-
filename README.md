@@ -106,15 +106,6 @@ Verify the ALB, NAT Gateway, EC2 instances, Elastic IP and VPC resources are rem
 - HTTP is used for simplicity. Production should use HTTPS/ACM, DNS, access logs, monitoring, patching, secrets management and least-privilege IAM.
 - Never commit credentials, private keys, Terraform state or `terraform.tfvars`.
 
-## Cost and sizing
-The default `t3.micro` is an illustrative starting point, not a universal sizing recommendation. Evaluate CPU, memory, network throughput, latency and error rate under representative load. See [docs/cost-and-sizing.md](docs/cost-and-sizing.md).
-
-## Evidence checklist
-After a real deployment, add your own screenshots:
-- VPC with two public and two private subnets.
-- ALB details and Availability Zones.
-- Target group showing two healthy targets.
-- Terminal/browser response from the ALB.
 - CloudWatch metrics used for sizing observations.
 
 Do not fabricate screenshots or utilization/savings figures.
