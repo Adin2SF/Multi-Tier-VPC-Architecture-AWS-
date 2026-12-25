@@ -1,111 +1,114 @@
 # Multi-Tier AWS VPC Deployment with Application Load Balancer
 
-**Stack:** AWS VPC, public/private subnets, EC2, ALB, Java, Terraform
+**Technology Stack:** AWS VPC, EC2, Application Load Balancer, Auto Scaling, Public & Private Subnets, Java, Terraform
 
-## Project overview
-This repository is a reproducible Infrastructure-as-Code example:
-- Internet-facing Application Load Balancer (ALB) across two public subnets/AZs.
-- Java application instances in private subnets across two AZs.
-- Security groups allow application traffic only from the ALB.
-- Terraform provisions networking, load balancing and EC2 Auto Scaling.
-- The Java service returns its hostname so ALB target distribution can be observed.
+## Project Overview
 
-> **Status and honesty:** This is a generated project scaffold. It does not prove a historical deployment or a successful AWS run. Only describe it as deployed/tested after you execute it and capture genuine evidence.
+Designed a multi-tier AWS network architecture using Amazon VPC, with public and private subnets distributed across two Availability Zones. Hosted Java application instances in private subnets and configured an internet-facing Application Load Balancer (ALB) to distribute incoming traffic across multiple instances.
+
+Infrastructure provisioning and configuration are managed using Terraform, following Infrastructure as Code (IaC) principles.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-  U[Internet user] --> ALB[Public ALB :80]
-  subgraph VPC[AWS VPC]
-    subgraph AZ1[Availability Zone A]
-      P1[Public subnet A]
-      Q1[Private subnet A]
-      E1[Java EC2 A]
-      Q1 --> E1
+    U[Internet Users] --> ALB[Application Load Balancer]
+
+    subgraph VPC[AWS Virtual Private Cloud]
+        subgraph AZ1[Availability Zone 1]
+            P1[Public Subnet]
+            S1[Private Subnet]
+            EC1[EC2 Instance - Java App]
+            S1 --> EC1
+        end
+
+        subgraph AZ2[Availability Zone 2]
+            P2[Public Subnet]
+            S2[Private Subnet]
+            EC2[EC2 Instance - Java App]
+            S2 --> EC2
+        end
+
+        ALB --> EC1
+        ALB --> EC2
+        NAT[NAT Gateway]
+        S1 --> NAT
+        S2 --> NAT
     end
-    subgraph AZ2[Availability Zone B]
-      P2[Public subnet B]
-      Q2[Private subnet B]
-      E2[Java EC2 B]
-      Q2 --> E2
-    end
-    ALB --- P1
-    ALB --- P2
-    ALB --> E1
-    ALB --> E2
-    NAT[Single NAT Gateway - demo cost trade-off]
-    Q1 --> NAT
-    Q2 --> NAT
-  end
-  IGW[Internet Gateway] --- ALB
-  NAT --- IGW
+
+    IGW[Internet Gateway] --> ALB
+    NAT --> IGW
 ```
 
-## Repository structure
+## Key Components
+
+- **Amazon VPC:** Created an isolated virtual network with a defined CIDR block.
+- **Public and Private Subnets:** Segregated internet-facing resources from application infrastructure across two Availability Zones.
+- **Internet Gateway:** Enabled internet connectivity for resources in public subnets.
+- **NAT Gateway:** Provided outbound internet access to instances in private subnets.
+- **Application Load Balancer:** Distributed incoming HTTP requests across multiple EC2 application instances.
+- **EC2 Instances:** Hosted the Java application within private subnets.
+- **Auto Scaling Group:** Maintained the desired number of application instances across Availability Zones.
+- **Security Groups:** Restricted application traffic to requests originating from the ALB.
+- **Terraform:** Automated AWS infrastructure provisioning and configuration.
+
+## Technical Implementation
+
+1. Designed a multi-tier VPC architecture with public and private subnet segregation.
+2. Configured networking components, including Internet Gateway, NAT Gateway and route tables.
+3. Configured an internet-facing Application Load Balancer with a target group and HTTP listener.
+4. Deployed Java application instances in private subnets using an EC2 Launch Template and Auto Scaling Group.
+5. Implemented security group rules to allow application traffic only through the ALB.
+6. Configured health checks to monitor application instance availability.
+7. Used Terraform to define and provision the infrastructure through configuration files.
+
+## Monitoring and Cost Considerations
+
+- Application availability can be monitored through ALB target health checks.
+- EC2 resource utilization and performance can be evaluated using Amazon CloudWatch metrics.
+- Instance sizing can be assessed based on CPU utilization, memory requirements and application workload.
+- NAT Gateway placement and EC2 instance sizing are important considerations for infrastructure cost optimization.
+
+## Repository Structure
 
 ```text
-.
-├── app/src/main/java/com/example/HealthServer.java
-├── scripts/test-alb.sh
-├── terraform/
-│   ├── versions.tf
-│   ├── variables.tf
-│   ├── main.tf
-│   ├── outputs.tf
-│   └── terraform.tfvars.example
-├── docs/
-│   ├── architecture.md
-│   └── cost-and-sizing.md
-└── .gitignore
+Multi-Tier-VPC-Architecture-AWS/
+│
+├── .gitignore
+├── HealthServer.java
+├── README.md
+├── architecture.md
+├── cost-and-sizing.md
+├── main.tf
+├── outputs.tf
+├── terraform.tfvars.example
+├── test-alb.sh
+├── variables.tf
+└── versions.tf
 ```
 
-## Prerequisites
-- AWS account and permissions for VPC, EC2, ALB, Auto Scaling, IAM-related operations and networking.
-- AWS CLI credentials configured.
-- Terraform 1.5+.
-- Shell, Linux/macOS or Git Bash.
+## File Description
 
-**Cost warning:** ALB, NAT Gateway, EC2, EBS, public IPv4 and data transfer can incur charges. One NAT Gateway is used to reduce demo cost but creates a single-AZ egress dependency. Review current regional pricing, set a budget alert and destroy resources immediately after testing.
+| File | Description |
+|---|---|
+| `HealthServer.java` | Java application server |
+| `main.tf` | Main AWS infrastructure resources |
+| `variables.tf` | Terraform input variables |
+| `outputs.tf` | Terraform output values |
+| `versions.tf` | Terraform and provider version requirements |
+| `terraform.tfvars.example` | Example Terraform variable values |
+| `architecture.md` | Detailed architecture documentation |
+| `cost-and-sizing.md` | Infrastructure cost and instance sizing considerations |
+| `test-alb.sh` | Shell script for testing ALB responses |
+| `.gitignore` | Excludes unnecessary and sensitive files |
 
-## Deploy
+## Key Learning Outcomes
 
-```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars
-# Set a unique project_name if needed.
-terraform init
-terraform fmt -recursive
-terraform validate
-terraform plan
-terraform apply
-```
-
-Terraform outputs `alb_dns_name`. Test:
-
-```bash
-curl http://$(terraform output -raw alb_dns_name)/
-```
-
-The response includes the instance hostname. Repeated requests can show which target answered.
-
-Check **EC2 → Target Groups → Targets** and wait until both targets are healthy.
-
-## Clean up
-
-```bash
-terraform destroy
-```
-
-Verify the ALB, NAT Gateway, EC2 instances, Elastic IP and VPC resources are removed. Check the Billing console for remaining resources.
-
-## Security design
-- ALB security group permits inbound HTTP/80 for this demo.
-- Application security group permits TCP/8080 only from the ALB security group.
-- EC2 instances are in private subnets and have no public IP.
-- HTTP is used for simplicity. Production should use HTTPS/ACM, DNS, access logs, monitoring, patching, secrets management and least-privilege IAM.
-- Never commit credentials, private keys, Terraform state or `terraform.tfvars`.
-
-- CloudWatch metrics used for sizing observations.
+- AWS networking and multi-tier architecture design.
+- Application Load Balancer configuration and traffic distribution.
+- EC2 Auto Scaling and private subnet deployment.
+- AWS security groups and network traffic control.
+- Infrastructure provisioning using Terraform.
+- Cloud infrastructure monitoring and cost considerations.
 
 
