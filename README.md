@@ -108,4 +108,4 @@ Verify the ALB, NAT Gateway, EC2 instances, Elastic IP and VPC resources are rem
 
 - CloudWatch metrics used for sizing observations.
 
-Do not fabricate screenshots or utilization/savings figures.
+
